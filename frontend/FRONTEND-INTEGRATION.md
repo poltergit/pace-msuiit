@@ -8,7 +8,7 @@ Set `NEXT_PUBLIC_API_BASE_URL` to the backend **origin** (no trailing slash and 
 
 - Local development: the frontend runs at `http://localhost:3001` and the backend at `http://localhost:3000`. The frontend dev script uses port 3001 so it does not collide with the backend.
 - `frontend/.env.example` sets `NEXT_PUBLIC_API_BASE_URL=http://localhost:3000`; `backend/.env.example` documents the local port, database URL, and allowed frontend origins. Configure your local environment files from these templates.
-- Before production, change `NEXT_PUBLIC_API_BASE_URL` to the deployed HTTPS backend origin and set backend `ALLOWED_ORIGINS` to the exact deployed frontend origin(s).
+- Before production, change `NEXT_PUBLIC_API_BASE_URL` to the deployed HTTPS backend origin, `FRONTEND_BASE_URL` to the deployed frontend origin, and backend `ALLOWED_ORIGINS` to the exact deployed frontend origin(s).
 - Production authentication uses an HTTP-only `pace_session` cookie. The browser client therefore sends requests with `credentials: "include"`.
 - The backend currently sets `SameSite=None; Secure` when `NODE_ENV=production`. Frontend and backend deployment domains must be compatible with browser third-party-cookie restrictions. Prefer same-site subdomains or a same-origin reverse proxy in production.
 
@@ -51,7 +51,8 @@ This creates the account or updates the password and role of an existing account
 | POST | `/api/auth/register/counselor` | Invitation-based counselor registration |
 | POST | `/api/auth/register/recruiter` | Invitation-based recruiter registration |
 | POST | `/api/auth/register/admin` | Invitation-based administrator registration |
-| POST | `/api/auth/invitations` | Admin creates a counselor, recruiter, or admin invitation |
+| POST | `/api/auth/invitations` | Admin creates a recruiter or admin invitation |
+| POST | `/api/auth/invitations/counselor` | Admin emails a one-use counselor signup link (expires in 24 hours) |
 | GET | `/api/admin/recruiters/pending` | List pending recruiter applications |
 | PATCH | `/api/admin/recruiters/:id/approval` | Approve or reject a recruiter |
 | GET | `/api/admin/mentors/pending` | List pending Industry Mentor applications |
@@ -68,17 +69,19 @@ The API is mounted under `/api` in `backend/src/app.js`.
 
 The backend has no public mentor-registration endpoint. The dashboard can approve pending mentor profiles provisioned through the existing administrative process. Student registration is immediate and is not part of an approval queue.
 
+Counselors apply through the dedicated `/auth/register/counselor` page. Their profile remains pending and their account is inactive until an administrator approves it in **Account approvals**. No email invitation or verification service is required.
+
 ## Exact registration payloads
 
 All registration requests include `email` and `password`.
 
 **Student** additionally sends `firstName`, `lastName`, `studentNumber`, `course`, `yearLevel` (integer), `phone`, and `address`.
 
-**Counselor** additionally sends `token`, `employeeId`, `department`, and `phone`.
+**Counselor** additionally sends the email invitation's hidden `token`, `employeeId`, `department`, and `phone`; the submitted email must match the one approved by the administrator.
 
 **Recruiter** additionally sends `token`, `firstName`, `lastName`, `companyId` (UUID), `jobTitle`, and `phone`.
 
-Counselor and recruiter registration require an invitation token. Recruiter registration requires an existing company UUID; the UI must not manufacture one. Administrator registration is not exposed as public self-registration. The current backend does not expose a mentor registration endpoint, so mentor accounts must be provisioned through the backend's approved process before sign-in.
+Counselor and recruiter registration require an invitation token. Counselor signup is available only through the dedicated email link; it is not offered in general registration. Recruiter registration requires an existing company UUID; the UI must not manufacture one. Administrator registration is not exposed as public self-registration. The current backend does not expose a mentor registration endpoint, so mentor accounts must be provisioned through the backend's approved process before sign-in.
 
 ## Profile field contracts already implemented
 
@@ -95,7 +98,7 @@ Use the backend values exactly: `student`, `counselor`, `recruiter`, `mentor`, `
 
 ## Current limitations / integration checklist
 
-- Recruiter and Industry Mentor approval queues and decisions are live. Counselor management, analytics, governance settings, and other dashboard sample figures remain preview-only.
+- Counselor invitation delivery and recruiter/Industry Mentor approval queues are live. Counselor management, analytics, governance settings, and other dashboard sample figures remain preview-only.
 - Pending or rejected recruiters cannot manage jobs or discover student talent. Pending or rejected mentors cannot access mentorship request and active mentorship operations.
 - The backend's `/api/auth/me` route is mounted with optional authentication and returns `{ user: null }` when there is no valid session.
 - The current login endpoint returns `{ user }` and sets an HTTP-only session cookie.

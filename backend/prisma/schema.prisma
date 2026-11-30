@@ -125,6 +125,7 @@ model CounselorProfile {
   department     String
   phone          String
   isAvailable    Boolean                 @default(true) @map("is_available")
+  approvalStatus String                  @default("pending") @map("approval_status")
 
   user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   resumes        Resume[]
@@ -132,6 +133,7 @@ model CounselorProfile {
   appointments   Appointment[]
   availabilities CounselorAvailability[]
 
+  @@index([approvalStatus])
   @@map("counselor_profiles")
 }
 

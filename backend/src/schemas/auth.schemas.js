@@ -16,7 +16,6 @@ export const studentRegistrationSchema = credentialsSchema.extend({
 });
 
 export const counselorRegistrationSchema = credentialsSchema.extend({
-  token: z.string().min(20),
   employeeId: z.string().trim().min(1).max(50),
   department: z.string().trim().min(1).max(150),
   phone: z.string().trim().min(7).max(30)
@@ -37,5 +36,5 @@ export const adminRegistrationSchema = credentialsSchema.extend({
 
 export const createInvitationSchema = z.object({
   email: z.string().email().transform((value) => value.toLowerCase()),
-  role: z.enum(["counselor", "recruiter", "admin"])
+  role: z.enum(["recruiter", "admin"])
 });

@@ -85,7 +85,17 @@ function createMockDb() {
         return user;
       },
       findUnique: async ({ where }) => users.find((u) => u.id === where.id),
-      findFirst: async ({ where }) => users.find((u) => (!where.email || u.email === where.email) && (where.isActive === undefined || u.isActive === where.isActive)),
+      findFirst: async ({ where }) => {
+        const user = users.find((u) =>
+          (!where.email || u.email === where.email)
+          && (where.isActive === undefined || u.isActive === where.isActive));
+        return user
+          ? {
+            ...user,
+            counselorProfile: counselorProfiles.find(c => c.userId === user.id) || null
+          }
+          : null;
+      },
       findMany: async ({ where = {}, skip = 0, take = 50 }) => {
         let res = users.filter(u => {
           if (where.isActive !== undefined && u.isActive !== where.isActive) return false;
@@ -146,16 +156,19 @@ function createMockDb() {
 
     counselorProfile: {
       create: async ({ data }) => {
-        const profile = { id: crypto.randomUUID(), ...data };
+        const profile = { id: crypto.randomUUID(), approvalStatus: 'pending', ...data };
         counselorProfiles.push(profile);
         return profile;
       },
       findUnique: async ({ where }) => counselorProfiles.find(c => c.userId === where.userId || c.id === where.id),
-      findMany: async ({ skip = 0, take = 50 } = {}) => counselorProfiles.slice(skip, skip + take).map(c => ({
-        ...c,
-        user: users.find(u => u.id === c.userId),
-        availabilities: counselorAvailabilities.filter(a => a.counselorId === c.id)
-      })),
+      findMany: async ({ where = {}, skip = 0, take = 50 } = {}) => counselorProfiles
+        .filter(c => !where.approvalStatus || c.approvalStatus === where.approvalStatus)
+        .slice(skip, skip + take)
+        .map(c => ({
+          ...c,
+          user: users.find(u => u.id === c.userId),
+          availabilities: counselorAvailabilities.filter(a => a.counselorId === c.id)
+        })),
       count: async () => counselorProfiles.length,
       update: async ({ where, data }) => {
         const c = counselorProfiles.find(x => x.userId === where.userId || x.id === where.id);
@@ -925,7 +938,7 @@ describe('PACE Backend Comprehensive Endpoint Tests', () => {
   });
 
   describe('Admin and Platform Operations', () => {
-    it('lists pending recruiter and mentor applications and persists approval decisions', async () => {
+    it('lists pending role applications and enables counselor access only after approval', async () => {
       const pendingRecruiterUser = await db.user.create({
         data: { email: 'pending-recruiter@example.com', passwordHash: 'hash', role: 'recruiter' }
       });
@@ -956,8 +969,48 @@ describe('PACE Backend Comprehensive Endpoint Tests', () => {
           approvalStatus: 'pending'
         }
       });
+      const pendingCounselorUser = await db.user.create({
+        data: {
+          email: 'pending-counselor@example.com',
+          passwordHash: await hashPassword('correct horse battery staple'),
+          role: 'counselor',
+          isActive: false
+        }
+      });
+      const pendingCounselor = await db.counselorProfile.create({
+        data: {
+          userId: pendingCounselorUser.id,
+          employeeId: 'EMP-100',
+          department: 'Guidance and Counseling',
+          phone: '09123456781',
+          approvalStatus: 'pending'
+        }
+      });
+      const rejectedCounselorUser = await db.user.create({
+        data: {
+          email: 'rejected-counselor@example.com',
+          passwordHash: await hashPassword('correct horse battery staple'),
+          role: 'counselor',
+          isActive: false
+        }
+      });
+      const rejectedCounselor = await db.counselorProfile.create({
+        data: {
+          userId: rejectedCounselorUser.id,
+          employeeId: 'EMP-101',
+          department: 'Guidance and Counseling',
+          phone: '09123456782',
+          approvalStatus: 'pending'
+        }
+      });
       const pendingRecruiterCookie = await loginAs(app, db, pendingRecruiterUser);
       const pendingMentorCookie = await loginAs(app, db, pendingMentorUser);
+
+      const pendingCounselorLogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: pendingCounselorUser.email, password: 'correct horse battery staple' });
+      expect(pendingCounselorLogin.status).toBe(403);
+      expect(pendingCounselorLogin.body.error).toBe('COUNSELOR_APPROVAL_PENDING');
 
       const recruiterQueue = await request(app)
         .get('/api/admin/recruiters/pending')
@@ -970,6 +1023,13 @@ describe('PACE Backend Comprehensive Endpoint Tests', () => {
         .set('Cookie', adminCookie);
       expect(mentorQueue.status).toBe(200);
       expect(mentorQueue.body.mentors.map((row) => row.id)).toContain(pendingMentor.id);
+
+      const counselorQueue = await request(app)
+        .get('/api/admin/counselors/pending')
+        .set('Cookie', adminCookie);
+      expect(counselorQueue.status).toBe(200);
+      expect(counselorQueue.body.counselors.map((row) => row.id)).toContain(pendingCounselor.id);
+      expect(counselorQueue.body.counselors.map((row) => row.id)).toContain(rejectedCounselor.id);
 
       const blockedTalent = await request(app)
         .get('/api/students')
@@ -1002,6 +1062,34 @@ describe('PACE Backend Comprehensive Endpoint Tests', () => {
         .send({ approvalStatus: 'approved' });
       expect(mentorDecision.status).toBe(200);
       expect(mentorDecision.body.mentor.approvalStatus).toBe('approved');
+
+      const counselorDecision = await request(app)
+        .patch(`/api/admin/counselors/${pendingCounselor.id}/approval`)
+        .set('Cookie', adminCookie)
+        .send({ approvalStatus: 'approved' });
+      expect(counselorDecision.status).toBe(200);
+      expect(counselorDecision.body.counselor.approvalStatus).toBe('approved');
+      expect(pendingCounselorUser.isActive).toBe(true);
+
+      const counselorLogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: pendingCounselorUser.email, password: 'correct horse battery staple' });
+      expect(counselorLogin.status).toBe(200);
+      expect(counselorLogin.body.user.role).toBe('counselor');
+
+      const counselorRejection = await request(app)
+        .patch(`/api/admin/counselors/${rejectedCounselor.id}/approval`)
+        .set('Cookie', adminCookie)
+        .send({ approvalStatus: 'rejected' });
+      expect(counselorRejection.status).toBe(200);
+      expect(counselorRejection.body.counselor.approvalStatus).toBe('rejected');
+      expect(rejectedCounselorUser.isActive).toBe(false);
+
+      const rejectedLogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: rejectedCounselorUser.email, password: 'correct horse battery staple' });
+      expect(rejectedLogin.status).toBe(403);
+      expect(rejectedLogin.body.error).toBe('COUNSELOR_NOT_APPROVED');
     });
 
     it('does not expose approval queues to non-admin users', async () => {

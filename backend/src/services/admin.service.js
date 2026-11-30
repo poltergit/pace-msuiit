@@ -217,6 +217,60 @@ export async function approveMentor({ db, mentorId, approvalStatus, adminUserId 
   return updated;
 }
 
+export async function listPendingCounselors({ db, page = 1, limit = 50 }) {
+  const skip = (Math.max(1, page) - 1) * Math.max(1, limit);
+  const take = Math.max(1, Math.min(100, limit));
+
+  return db.counselorProfile.findMany({
+    where: { approvalStatus: 'pending' },
+    include: {
+      user: {
+        select: { id: true, email: true, isActive: true, createdAt: true }
+      }
+    },
+    skip,
+    take,
+    orderBy: { user: { createdAt: 'desc' } }
+  });
+}
+
+export async function approveCounselor({ db, counselorId, approvalStatus, adminUserId }) {
+  const counselor = await db.counselorProfile.findUnique({
+    where: { id: counselorId },
+    include: { user: true }
+  });
+
+  if (!counselor) {
+    const error = new Error('Counselor profile not found');
+    error.status = 404;
+    error.code = 'COUNSELOR_NOT_FOUND';
+    throw error;
+  }
+
+  const updated = await db.$transaction(async (tx) => {
+    const profile = await tx.counselorProfile.update({
+      where: { id: counselorId },
+      data: { approvalStatus }
+    });
+    await tx.user.update({
+      where: { id: counselor.userId },
+      data: { isActive: approvalStatus === 'approved' }
+    });
+    return profile;
+  });
+
+  await logActivity({
+    db,
+    userId: adminUserId,
+    action: `COUNSELOR_${approvalStatus.toUpperCase()}`,
+    entityType: 'CounselorProfile',
+    entityId: counselorId,
+    metadata: { approvalStatus }
+  });
+
+  return updated;
+}
+
 export async function getAnalytics({ db }) {
   const [
     totalStudents,

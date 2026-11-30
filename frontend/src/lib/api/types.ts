@@ -37,7 +37,7 @@ export interface LoginPayload {
   password: string;
 }
 
-export type InvitationRole = "counselor" | "recruiter" | "admin";
+export type InvitationRole = "recruiter" | "admin";
 
 export interface CreateInvitationPayload {
   email: string;
@@ -62,7 +62,6 @@ export interface StudentRegistrationPayload extends LoginPayload {
 }
 
 export interface CounselorRegistrationPayload extends LoginPayload {
-  token: string;
   employeeId: string;
   department: string;
   phone: string;
@@ -107,6 +106,7 @@ export interface CounselorProfile {
   department: string;
   phone: string;
   isAvailable: boolean;
+  approvalStatus: "pending" | "approved" | "rejected";
 }
 
 export type CounselorProfileUpdate = Partial<Pick<
@@ -193,6 +193,16 @@ export interface PendingMentorApproval {
   availabilityNotes?: string | null;
   approvalStatus: "pending";
   createdAt: string;
+  user: ApprovalUserSummary;
+}
+
+export interface PendingCounselorApproval {
+  id: string;
+  userId: string;
+  employeeId: string;
+  department: string;
+  phone: string;
+  approvalStatus: "pending";
   user: ApprovalUserSummary;
 }
 

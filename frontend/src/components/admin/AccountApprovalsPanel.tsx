@@ -17,11 +17,12 @@ import {
 import { adminApi, ApiError, authApi } from "@/lib/api/client";
 import type {
   AccountApprovalDecision,
+  PendingCounselorApproval,
   PendingMentorApproval,
   PendingRecruiterApproval,
 } from "@/lib/api/types";
 
-type ApprovalKind = "recruiter" | "mentor";
+type ApprovalKind = "recruiter" | "mentor" | "counselor";
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
@@ -65,6 +66,7 @@ function DecisionButtons({
 export default function AccountApprovalsPanel() {
   const [recruiters, setRecruiters] = useState<PendingRecruiterApproval[]>([]);
   const [mentors, setMentors] = useState<PendingMentorApproval[]>([]);
+  const [counselors, setCounselors] = useState<PendingCounselorApproval[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -82,11 +84,16 @@ export default function AccountApprovalsPanel() {
     setIsLoading(true);
     setLoadError("");
 
-    Promise.all([adminApi.pendingRecruiters(), adminApi.pendingMentors()])
-      .then(([recruiterResponse, mentorResponse]) => {
+    Promise.all([
+      adminApi.pendingRecruiters(),
+      adminApi.pendingMentors(),
+      adminApi.pendingCounselors(),
+    ])
+      .then(([recruiterResponse, mentorResponse, counselorResponse]) => {
         if (!active) return;
         setRecruiters(recruiterResponse.recruiters);
         setMentors(mentorResponse.mentors);
+        setCounselors(counselorResponse.counselors);
       })
       .catch((error: unknown) => {
         if (active) setLoadError(getErrorMessage(error, "Unable to load pending account approvals."));
@@ -110,9 +117,12 @@ export default function AccountApprovalsPanel() {
       if (kind === "recruiter") {
         await adminApi.approveRecruiter(id, decision);
         setRecruiters((current) => current.filter((recruiter) => recruiter.id !== id));
-      } else {
+      } else if (kind === "mentor") {
         await adminApi.approveMentor(id, decision);
         setMentors((current) => current.filter((mentor) => mentor.id !== id));
+      } else {
+        await adminApi.approveCounselor(id, decision);
+        setCounselors((current) => current.filter((counselor) => counselor.id !== id));
       }
       setActionMessage(`${name} was ${decision}.`);
     } catch (error) {
@@ -157,7 +167,7 @@ export default function AccountApprovalsPanel() {
     }
   }
 
-  const pendingCount = recruiters.length + mentors.length;
+  const pendingCount = recruiters.length + mentors.length + counselors.length;
 
   return (
     <section className="space-y-6">
@@ -165,7 +175,7 @@ export default function AccountApprovalsPanel() {
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6A20]">Live backend workflow</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Account approvals</h1>
-          <p className="mt-1 text-sm text-slate-600">Review recruiter and Industry Mentor applications before they access approved services.</p>
+          <p className="mt-1 text-sm text-slate-600">Review counselor, recruiter, and Industry Mentor applications before account access is enabled.</p>
         </div>
         <button
           type="button"
@@ -178,7 +188,7 @@ export default function AccountApprovalsPanel() {
         </button>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs font-medium text-slate-500">Pending applications</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">{isLoading ? "—" : pendingCount}</p>
@@ -190,6 +200,10 @@ export default function AccountApprovalsPanel() {
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs font-medium text-slate-500">Industry Mentors</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">{isLoading ? "—" : mentors.length}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-xs font-medium text-slate-500">Counselors</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{isLoading ? "—" : counselors.length}</p>
         </div>
       </div>
 
@@ -331,6 +345,44 @@ export default function AccountApprovalsPanel() {
                         <DecisionButtons
                           busy={isBusy}
                           onDecision={(decision) => void decide("mentor", mentor.id, name, decision)}
+                        />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section aria-labelledby="pending-counselors-heading" className="xl:col-span-2">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 id="pending-counselors-heading" className="text-sm font-bold text-slate-900">Counselor applications</h2>
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900">{counselors.length} pending</span>
+            </div>
+            {counselors.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">No counselor applications are waiting for review.</p>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {counselors.map((counselor) => {
+                  const isBusy = busyAction === `counselor:${counselor.id}`;
+                  return (
+                    <article key={counselor.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-semibold text-slate-900">{counselor.user.email}</h3>
+                          <p className="mt-0.5 text-xs text-slate-600">Employee ID: {counselor.employeeId}</p>
+                        </div>
+                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Pending</span>
+                      </div>
+                      <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-2">
+                        <div className="flex items-start gap-2 text-slate-600"><Building2 size={14} className="mt-0.5 shrink-0 text-slate-400" /><span>{counselor.department}</span></div>
+                        <div className="flex items-start gap-2 text-slate-600"><UserRound size={14} className="mt-0.5 shrink-0 text-slate-400" /><span>{counselor.phone}</span></div>
+                        <div className="flex items-start gap-2 text-slate-600"><CalendarDays size={14} className="mt-0.5 shrink-0 text-slate-400" /><span>Registered {formatDate(counselor.user.createdAt)}</span></div>
+                      </dl>
+                      <div className="mt-4">
+                        <DecisionButtons
+                          busy={isBusy}
+                          onDecision={(decision) => void decide("counselor", counselor.id, counselor.user.email, decision)}
                         />
                       </div>
                     </article>

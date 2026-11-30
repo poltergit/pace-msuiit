@@ -9,6 +9,8 @@ import {
   approveRecruiter as approveRecruiterService,
   listPendingMentors as listPendingMentorsService,
   approveMentor as approveMentorService,
+  listPendingCounselors as listPendingCounselorsService,
+  approveCounselor as approveCounselorService,
   getAnalytics as getAnalyticsService,
   listActivityLogs as listActivityLogsService,
   listStudentsTalent as listStudentsTalentService
@@ -102,6 +104,34 @@ export function createAdminController({ db }) {
     }
   }
 
+  async function listPendingCounselors(req, res, next) {
+    try {
+      const counselors = await listPendingCounselorsService({
+        db,
+        page: req.query.page ? Number(req.query.page) : 1,
+        limit: req.query.limit ? Number(req.query.limit) : 50
+      });
+      res.json({ counselors });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async function approveCounselor(req, res, next) {
+    try {
+      const parsed = approvalSchema.parse(req.body);
+      const counselor = await approveCounselorService({
+        db,
+        counselorId: req.params.id,
+        approvalStatus: parsed.approvalStatus,
+        adminUserId: req.user.id
+      });
+      res.json({ counselor });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async function getAnalytics(req, res, next) {
     try {
       const analytics = await getAnalyticsService({ db });
@@ -147,6 +177,8 @@ export function createAdminController({ db }) {
     approveRecruiter,
     listPendingMentors,
     approveMentor,
+    listPendingCounselors,
+    approveCounselor,
     getAnalytics,
     listLogs,
     listTalent

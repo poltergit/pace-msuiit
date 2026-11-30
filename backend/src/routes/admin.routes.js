@@ -74,5 +74,22 @@ export function createAdminRouter({ db, auth }) {
     controller.approveMentor
   );
 
+  // Pending Counselor Approvals
+  router.get(
+    '/counselors/pending',
+    auth.optionalAuth,
+    auth.requireAuth,
+    auth.requireRole('admin', 'superadmin'),
+    controller.listPendingCounselors
+  );
+
+  router.patch(
+    '/counselors/:id/approval',
+    auth.optionalAuth,
+    auth.requireAuth,
+    auth.requireRole('admin', 'superadmin'),
+    controller.approveCounselor
+  );
+
   return router;
 }

@@ -50,14 +50,25 @@ function createFakeDb() {
           roleId: roleObj.id,
           role: roleObj,
           createdAt: new Date().toISOString(),
-          isActive: true
+          isActive: data.isActive ?? true
         };
         users.push(user);
         return user;
       },
       findFirst: async ({ where, include }) => {
         const user = findUser(where);
-        return user ? { ...user, role: user.role } : null;
+        return user
+          ? {
+            ...user,
+            role: user.role,
+            counselorProfile: counselorProfiles.find((profile) => profile.userId === user.id) || null
+          }
+          : null;
+      },
+      update: async ({ where, data }) => {
+        const user = users.find((candidate) => candidate.id === where.id);
+        Object.assign(user, data);
+        return user;
       }
     },
     studentProfile: {
@@ -128,8 +139,26 @@ function createFakeDb() {
     },
     counselorProfile: {
       create: async ({ data }) => {
-        const profile = { id: `counselor-profile-${counselorProfiles.length + 1}`, ...data };
+        const profile = {
+          id: `counselor-profile-${counselorProfiles.length + 1}`,
+          approvalStatus: "pending",
+          ...data
+        };
         counselorProfiles.push(profile);
+        return profile;
+      },
+      findUnique: async ({ where }) => counselorProfiles.find((profile) =>
+        profile.userId === where.userId || profile.id === where.id) || null,
+      findMany: async ({ where = {}, skip = 0, take = 50 } = {}) => counselorProfiles
+        .filter((profile) => !where.approvalStatus || profile.approvalStatus === where.approvalStatus)
+        .slice(skip, skip + take)
+        .map((profile) => ({
+          ...profile,
+          user: users.find((user) => user.id === profile.userId)
+        })),
+      update: async ({ where, data }) => {
+        const profile = counselorProfiles.find((candidate) => candidate.id === where.id);
+        Object.assign(profile, data);
         return profile;
       }
     },
@@ -175,6 +204,7 @@ function createFakeDb() {
           id: `invitation-${invitations.length + 1}`,
           usedAt: null,
           ...data,
+          invitedById: data.invitedBy?.connect?.id,
           roleId: roleObj?.id,
           role: roleObj
         };
@@ -194,6 +224,11 @@ function createFakeDb() {
       update: async ({ where, data }) => {
         const invitation = invitations.find((candidate) => candidate.id === where.id);
         Object.assign(invitation, data);
+        return invitation;
+      },
+      delete: async ({ where }) => {
+        const index = invitations.findIndex((candidate) => candidate.id === where.id);
+        const [invitation] = invitations.splice(index, 1);
         return invitation;
       }
     },
@@ -396,44 +431,36 @@ describe('authentication API', () => {
     expect(response.status).toBe(403);
   });
 
-  it('registers an invited counselor and consumes the invitation transactionally', async () => {
-    const admin = await db.user.create({
-      data: {
-        email: 'admin@example.com',
-        passwordHash: await hashPassword('correct horse battery staple'),
-        role: 'admin'
-      }
-    });
-    const login = await request(app)
-      .post('/api/auth/login')
-      .send({ email: admin.email, password: 'correct horse battery staple' });
-
-    const invitationResponse = await request(app)
-      .post('/api/auth/invitations')
-      .set('Cookie', login.headers['set-cookie'])
-      .send({ email: 'counselor@example.com', role: 'counselor' });
-
-    expect(invitationResponse.status).toBe(201);
-    const invitation = invitationResponse.body.invitation;
+  it('creates counselor accounts as pending and blocks sign-in until approval', async () => {
     const registration = await request(app)
       .post('/api/auth/register/counselor')
       .send({
-        email: invitation.email,
+        email: 'Counselor@Example.com',
         password: 'correct horse battery staple',
-        token: invitation.token,
         employeeId: 'EMP-001',
         department: 'Guidance and Counseling',
         phone: '+63123456789'
       });
-    if (registration.status !== 201) console.log("counselor reg response:", registration.status, registration.body);
 
     expect(registration.status).toBe(201);
+    expect(registration.body.approvalStatus).toBe('pending');
     expect(registration.body.user).toMatchObject({
       email: 'counselor@example.com',
       role: 'counselor'
     });
     expect(db.counselorProfiles).toHaveLength(1);
-    expect(db.invitations[0].usedAt).toBeInstanceOf(Date);
+    expect(db.counselorProfiles[0].approvalStatus).toBe('pending');
+    expect(db.users[0].isActive).toBe(false);
+
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: 'counselor@example.com',
+        password: 'correct horse battery staple'
+      });
+    expect(login.status).toBe(403);
+    expect(login.body.error).toBe('COUNSELOR_APPROVAL_PENDING');
+    expect(db.sessions.size).toBe(0);
   });
 
   it('redeems admin invitations through the dedicated admin route', async () => {
@@ -487,7 +514,7 @@ describe('authentication API', () => {
     const blocked = await request(productionApp)
       .post('/api/auth/invitations')
       .set('Cookie', login.headers['set-cookie'])
-      .send({ email: 'staff@example.com', role: 'counselor' });
+      .send({ email: 'staff@example.com', role: 'recruiter' });
     expect(blocked.status).toBe(403);
     expect(blocked.body.error).toBe('CSRF_VALIDATION_FAILED');
 
@@ -495,7 +522,7 @@ describe('authentication API', () => {
       .post('/api/auth/invitations')
       .set('Cookie', login.headers['set-cookie'])
       .set('Origin', 'http://localhost:3001')
-      .send({ email: 'staff@example.com', role: 'counselor' });
+      .send({ email: 'staff@example.com', role: 'recruiter' });
     expect(allowed.status).toBe(201);
   });
 

@@ -17,6 +17,16 @@ export function getConfig(env = process.env) {
     throw new Error('SESSION_TTL_MS must be a positive number');
   }
 
+  const frontendUrl = new URL(env.FRONTEND_BASE_URL || 'http://localhost:3001');
+  if (
+    !['http:', 'https:'].includes(frontendUrl.protocol)
+    || frontendUrl.pathname !== '/'
+    || frontendUrl.search
+    || frontendUrl.hash
+  ) {
+    throw new Error('FRONTEND_BASE_URL must be an HTTP(S) origin without a path');
+  }
+
   const defaultAllowedOrigins = `http://localhost:${port},http://127.0.0.1:${port},http://localhost:3001,http://127.0.0.1:3001`;
   const allowedOrigins = (env.ALLOWED_ORIGINS || defaultAllowedOrigins)
     .split(',')
@@ -28,6 +38,7 @@ export function getConfig(env = process.env) {
     databaseUrl: env.DATABASE_URL,
     sessionTtlMs,
     cookieSecure: env.NODE_ENV === 'production',
+    frontendBaseUrl: frontendUrl.origin,
     allowedOrigins,
     enableSwagger: env.ENABLE_SWAGGER !== undefined
       ? env.ENABLE_SWAGGER === 'true'

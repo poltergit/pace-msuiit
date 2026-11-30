@@ -90,6 +90,29 @@ export async function registerStudent({ db, email, password, profile }) {
   });
 }
 
+export async function registerCounselor({ db, email, password, profile }) {
+  const passwordHash = await hashPassword(password);
+  return db.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        email,
+        passwordHash,
+        isActive: false,
+        role: { connect: { name: "counselor" } }
+      },
+      include: { role: true }
+    });
+    const counselorProfile = await tx.counselorProfile.create({
+      data: {
+        userId: user.id,
+        ...profile,
+        approvalStatus: "pending"
+      }
+    });
+    return { ...publicUser(user), profile: counselorProfile };
+  });
+}
+
 export async function registerInvitedProfile({ db, email, password, token, role, profile }) {
   const passwordHash = await hashPassword(password);
   return db.$transaction(async (tx) => {
@@ -133,8 +156,11 @@ export async function registerInvitedProfile({ db, email, password, token, role,
 
 export async function authenticate({ db, email, password }) {
   const user = await db.user.findFirst({
-    where: { email, isActive: true },
-    include: { role: true }
+    where: { email },
+    include: {
+      role: true,
+      counselorProfile: { select: { approvalStatus: true } }
+    }
   });
   if (!user || !user.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
     const error = new Error("Invalid email or password");
@@ -142,6 +168,24 @@ export async function authenticate({ db, email, password }) {
     error.code = "INVALID_CREDENTIALS";
     throw error;
   }
+
+  if (user.role?.name === "counselor" && user.counselorProfile?.approvalStatus !== "approved") {
+    const isPending = user.counselorProfile?.approvalStatus === "pending";
+    const error = new Error(isPending
+      ? "Your counselor application is awaiting administrator approval."
+      : "Your counselor account has not been approved.");
+    error.status = 403;
+    error.code = isPending ? "COUNSELOR_APPROVAL_PENDING" : "COUNSELOR_NOT_APPROVED";
+    throw error;
+  }
+
+  if (!user.isActive) {
+    const error = new Error("Invalid email or password");
+    error.status = 401;
+    error.code = "INVALID_CREDENTIALS";
+    throw error;
+  }
+
   return publicUser(user);
 }
 
@@ -189,16 +233,16 @@ export async function destroySession({ db, token }) {
 export async function createInvitation({ db, email, role, invitedBy, ttlMs }) {
   const token = createSessionToken();
   const expiresAt = new Date(Date.now() + ttlMs);
-  await db.invitation.create({
+  const invitation = await db.invitation.create({
     data: {
       email,
       role: { connect: { name: role } },
       tokenHash: hashSessionToken(token),
-      invitedById: invitedBy,
+      invitedBy: { connect: { id: invitedBy } },
       expiresAt
     }
   });
-  return { token, expiresAt, email, role };
+  return { id: invitation.id, token, expiresAt, email, role };
 }
 
 export async function registerInvitedUser({ db, token, email, password, role }) {

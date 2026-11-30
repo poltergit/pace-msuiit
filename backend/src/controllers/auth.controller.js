@@ -6,6 +6,7 @@ import {
   destroySession as destroyUserSession,
   registerInvitedProfile as registerInvitedUserProfile,
   registerInvitedUser as registerInvitedUserRecord,
+  registerCounselor as registerCounselorRecord,
   registerStudent as registerStudentRecord
 } from "../services/auth.service.js";
 import {
@@ -135,15 +136,37 @@ export function createAuthController({ db, config }) {
   async function createUserInvitation(req, res, next) {
     try {
       const input = createInvitationSchema.parse(req.body);
-      const invitation = await createInvitationRecord({
+      const createdInvitation = await createInvitationRecord({
         db,
         ...input,
         invitedBy: req.user.id,
         ttlMs: config.sessionTtlMs
       });
+      const invitation = {
+        token: createdInvitation.token,
+        expiresAt: createdInvitation.expiresAt,
+        email: createdInvitation.email,
+        role: createdInvitation.role
+      };
       res.status(201).json({ invitation });
     } catch (error) {
       next(error);
+    }
+  }
+
+  async function registerCounselor(req, res, next) {
+    try {
+      const input = counselorRegistrationSchema.parse(req.body);
+      const { email, password, employeeId, department, phone } = input;
+      const user = await registerCounselorRecord({
+        db,
+        email,
+        password,
+        profile: { employeeId, department, phone }
+      });
+      res.status(201).json({ user, approvalStatus: 'pending' });
+    } catch (error) {
+      next(mapUniqueConstraintError(error));
     }
   }
 
@@ -154,11 +177,7 @@ export function createAuthController({ db, config }) {
   return {
     registerStudent,
     login,
-    registerCounselor: createInvitedRegistration(
-      "counselor",
-      counselorRegistrationSchema,
-      ["employeeId", "department", "phone"]
-    ),
+    registerCounselor,
     registerRecruiter: createInvitedRegistration(
       "recruiter",
       recruiterRegistrationSchema,

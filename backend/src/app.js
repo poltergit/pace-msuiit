@@ -94,9 +94,10 @@ export function createApp({ db, config }) {
 
     console.error(err);
     const status = Number.isInteger(err.status) ? err.status : 500;
+    const exposeError = status < 500 || err.expose === true;
     res.status(status).json({
-      error: status >= 500 ? 'Internal Server Error' : (err.code || 'Request Error'),
-      message: status >= 500 ? 'An unexpected error occurred' : err.message
+      error: exposeError ? (err.code || 'Request Error') : 'Internal Server Error',
+      message: exposeError ? err.message : 'An unexpected error occurred'
     });
   });
 

@@ -19,6 +19,7 @@ import type {
   AccountApprovalDecision,
   PendingMentorApproval,
   PendingRecruiterApproval,
+  PendingCounselorApproval,
 } from "./types";
 
 /**
@@ -176,6 +177,17 @@ export const adminApi = {
 
   approveMentor(id: string, approvalStatus: AccountApprovalDecision) {
     return request<{ mentor: { id: string; approvalStatus: AccountApprovalDecision } }>(`/admin/mentors/${encodeURIComponent(id)}/approval`, {
+      method: "PATCH",
+      body: JSON.stringify({ approvalStatus }),
+    });
+  },
+
+  pendingCounselors() {
+    return request<{ counselors: PendingCounselorApproval[] }>("/admin/counselors/pending");
+  },
+
+  approveCounselor(id: string, approvalStatus: AccountApprovalDecision) {
+    return request<{ counselor: { id: string; approvalStatus: AccountApprovalDecision } }>(`/admin/counselors/${encodeURIComponent(id)}/approval`, {
       method: "PATCH",
       body: JSON.stringify({ approvalStatus }),
     });

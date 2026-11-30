@@ -7,7 +7,6 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   CheckCircle2,
-  Compass,
   GraduationCap,
   LockKeyhole,
   AlertCircle,
@@ -16,7 +15,7 @@ import {
 import PaceLogo from "@/components/PaceLogo";
 import { ApiError, authApi } from "@/lib/api/client";
 
-type RegistrationRole = "student" | "counselor" | "recruiter";
+type RegistrationRole = "student" | "recruiter";
 type FormValues = {
   email: string;
   password: string;
@@ -29,8 +28,6 @@ type FormValues = {
   phone: string;
   address: string;
   token: string;
-  employeeId: string;
-  department: string;
   companyId: string;
   jobTitle: string;
 };
@@ -38,12 +35,11 @@ type FormValues = {
 const initialValues: FormValues = {
   email: "", password: "", confirmPassword: "", firstName: "", lastName: "",
   studentNumber: "", course: "", yearLevel: "1", phone: "", address: "",
-  token: "", employeeId: "", department: "", companyId: "", jobTitle: "",
+  token: "", companyId: "", jobTitle: "",
 };
 
 const roles = [
   { id: "student" as const, label: "Student", description: "MSU-IIT student or eligible graduate", icon: GraduationCap },
-  { id: "counselor" as const, label: "Counselor", description: "Invited faculty or career staff", icon: Compass },
   { id: "recruiter" as const, label: "Recruiter", description: "Invited industry partner", icon: BriefcaseBusiness },
 ];
 
@@ -100,15 +96,6 @@ export default function RegisterPage() {
           yearLevel: Number(values.yearLevel),
           phone: values.phone.trim(),
           address: values.address.trim(),
-        });
-      } else if (role === "counselor") {
-        await authApi.registerCounselor({
-          email: values.email.trim(),
-          password: values.password,
-          token: values.token.trim(),
-          employeeId: values.employeeId.trim(),
-          department: values.department.trim(),
-          phone: values.phone.trim(),
         });
       } else {
         await authApi.registerRecruiter({
@@ -174,7 +161,7 @@ export default function RegisterPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/[0.04] sm:p-8">
           <div className="mb-7"><h2 className="text-xl font-semibold tracking-tight">Create an account</h2><p className="mt-1 text-xs text-slate-500">Select the account type that applies to you.</p></div>
 
-          <div className="mb-8 grid gap-2 sm:grid-cols-3">
+          <div className="mb-8 grid gap-2 sm:grid-cols-2">
             {roles.map(({ id, label, description, icon: Icon }) => {
               const active = role === id;
               return <button key={id} type="button" onClick={() => { setRole(id); setError(""); }} aria-pressed={active} className={`rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A0016] ${active ? "border-[#7A0016] bg-[#7A0016]/[0.04] ring-1 ring-[#7A0016]/15" : "border-slate-200 hover:border-slate-300"}`}>
@@ -185,13 +172,21 @@ export default function RegisterPage() {
             })}
           </div>
 
-          {(role === "counselor" || role === "recruiter") && <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Invitation required.</strong> {role === "counselor" ? "Use the invitation token provided by your PACE administrator." : "Use your organization invitation token and the company ID supplied by PACE."}</div>}
+          <p className="-mt-4 mb-6 text-xs leading-5 text-slate-500">
+            Applying as a counselor?{" "}
+            <Link href="/auth/register/counselor" className="font-semibold text-[#7A0016] underline hover:text-[#5C0011]">
+              Submit a counselor application
+            </Link>
+            . Your account will remain inactive until an administrator approves it.
+          </p>
+
+          {role === "recruiter" && <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Invitation required.</strong> Use your organization invitation token and the company ID supplied by PACE.</div>}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {role !== "counselor" && <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="First name" name="firstName" value={values.firstName} onChange={(v) => update("firstName", v)} placeholder="First name" autoComplete="given-name" />
               <Field label="Last name" name="lastName" value={values.lastName} onChange={(v) => update("lastName", v)} placeholder="Last name" autoComplete="family-name" />
-            </div>}
+            </div>
             <Field label="Email address" name="email" type="email" value={values.email} onChange={(v) => update("email", v)} placeholder="you@example.com" autoComplete="email" />
 
             {role === "student" && <>
@@ -201,14 +196,6 @@ export default function RegisterPage() {
               </div>
               <Field label="Course / program" name="course" value={values.course} onChange={(v) => update("course", v)} placeholder="e.g. BS Information Technology" />
               <Field label="Complete address" name="address" value={values.address} onChange={(v) => update("address", v)} placeholder="Street, barangay, city, province" autoComplete="street-address" />
-            </>}
-
-            {role === "counselor" && <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Employee ID" name="employeeId" value={values.employeeId} onChange={(v) => update("employeeId", v)} placeholder="Employee ID" />
-                <Field label="Department" name="department" value={values.department} onChange={(v) => update("department", v)} placeholder="Department / office" />
-              </div>
-              <Field label="Invitation token" name="token" value={values.token} onChange={(v) => update("token", v)} placeholder="Paste your invitation token" />
             </>}
 
             {role === "recruiter" && <>

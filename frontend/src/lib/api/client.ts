@@ -2,6 +2,7 @@ import type {
   ApiErrorBody,
   AuthUserResponse,
   CounselorRegistrationPayload,
+  CreateInvitationPayload,
   CurrentUserResponse,
   LoginPayload,
   RecruiterRegistrationPayload,
@@ -14,6 +15,10 @@ import type {
   RecruiterProfileUpdate,
   MentorProfile,
   MentorProfileUpdate,
+  CreatedInvitation,
+  AccountApprovalDecision,
+  PendingMentorApproval,
+  PendingRecruiterApproval,
 } from "./types";
 
 /**
@@ -112,6 +117,13 @@ export const authApi = {
     });
   },
 
+  createInvitation(payload: CreateInvitationPayload) {
+    return request<{ invitation: CreatedInvitation }>("/auth/invitations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
   studentProfile() {
     return request<{ profile: StudentProfile }>("/students/me/profile");
   },
@@ -142,6 +154,30 @@ export const authApi = {
   updateMentorProfile(payload: MentorProfileUpdate) {
     return request<{ profile: MentorProfile }>("/mentors/me/profile", {
       method: "PATCH", body: JSON.stringify(payload),
+    });
+  },
+};
+
+export const adminApi = {
+  pendingRecruiters() {
+    return request<{ recruiters: PendingRecruiterApproval[] }>("/admin/recruiters/pending");
+  },
+
+  approveRecruiter(id: string, approvalStatus: AccountApprovalDecision) {
+    return request<{ recruiter: { id: string; approvalStatus: AccountApprovalDecision } }>(`/admin/recruiters/${encodeURIComponent(id)}/approval`, {
+      method: "PATCH",
+      body: JSON.stringify({ approvalStatus }),
+    });
+  },
+
+  pendingMentors() {
+    return request<{ mentors: PendingMentorApproval[] }>("/admin/mentors/pending");
+  },
+
+  approveMentor(id: string, approvalStatus: AccountApprovalDecision) {
+    return request<{ mentor: { id: string; approvalStatus: AccountApprovalDecision } }>(`/admin/mentors/${encodeURIComponent(id)}/approval`, {
+      method: "PATCH",
+      body: JSON.stringify({ approvalStatus }),
     });
   },
 };

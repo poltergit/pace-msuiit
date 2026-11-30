@@ -22,6 +22,7 @@ export function createMentorshipRouter({ db, auth }) {
     '/requests',
     auth.optionalAuth,
     auth.requireAuth,
+    auth.requireApprovedMentor,
     controller.listRequests
   );
 
@@ -31,6 +32,7 @@ export function createMentorshipRouter({ db, auth }) {
     auth.optionalAuth,
     auth.requireAuth,
     auth.requireRole('mentor', 'admin', 'superadmin'),
+    auth.requireApprovedMentor,
     controller.respondRequest
   );
 
@@ -39,6 +41,7 @@ export function createMentorshipRouter({ db, auth }) {
     '/',
     auth.optionalAuth,
     auth.requireAuth,
+    auth.requireApprovedMentor,
     controller.listMentorships
   );
 

@@ -37,6 +37,20 @@ export interface LoginPayload {
   password: string;
 }
 
+export type InvitationRole = "counselor" | "recruiter" | "admin";
+
+export interface CreateInvitationPayload {
+  email: string;
+  role: InvitationRole;
+}
+
+export interface CreatedInvitation {
+  email: string;
+  role: InvitationRole;
+  token: string;
+  expiresAt: string;
+}
+
 export interface StudentRegistrationPayload extends LoginPayload {
   firstName: string;
   lastName: string;
@@ -123,6 +137,27 @@ export interface RecruiterProfile {
   company: CompanyProfile;
 }
 
+export type AccountApprovalDecision = "approved" | "rejected";
+
+interface ApprovalUserSummary {
+  id: string;
+  email: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface PendingRecruiterApproval {
+  id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+  jobTitle: string;
+  phone: string;
+  approvalStatus: "pending";
+  company: CompanyProfile;
+  user: ApprovalUserSummary;
+}
+
 export type RecruiterProfileUpdate = Partial<Pick<
   RecruiterProfile,
   "firstName" | "lastName" | "jobTitle" | "phone"
@@ -141,6 +176,24 @@ export interface MentorProfile {
   phone: string;
   maxMentees: number;
   availabilityNotes?: string | null;
+}
+
+export interface PendingMentorApproval {
+  id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+  professionalTitle: string;
+  companyName: string;
+  industry: string;
+  biography: string;
+  expertise: string;
+  phone: string;
+  maxMentees: number;
+  availabilityNotes?: string | null;
+  approvalStatus: "pending";
+  createdAt: string;
+  user: ApprovalUserSummary;
 }
 
 export type MentorProfileUpdate = Partial<Pick<

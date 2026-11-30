@@ -11,6 +11,7 @@ export function createStudentRouter({ db, auth }) {
     auth.optionalAuth,
     auth.requireAuth,
     auth.requireRole('recruiter', 'counselor', 'admin', 'superadmin'),
+    auth.requireApprovedRecruiter,
     controller.listStudents
   );
 

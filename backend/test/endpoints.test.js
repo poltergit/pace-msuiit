@@ -925,6 +925,92 @@ describe('PACE Backend Comprehensive Endpoint Tests', () => {
   });
 
   describe('Admin and Platform Operations', () => {
+    it('lists pending recruiter and mentor applications and persists approval decisions', async () => {
+      const pendingRecruiterUser = await db.user.create({
+        data: { email: 'pending-recruiter@example.com', passwordHash: 'hash', role: 'recruiter' }
+      });
+      const pendingRecruiter = await db.recruiterProfile.create({
+        data: {
+          userId: pendingRecruiterUser.id,
+          companyId: company.id,
+          firstName: 'Pat',
+          lastName: 'Recruiter',
+          jobTitle: 'Talent Lead',
+          phone: '09123456789'
+        }
+      });
+      const pendingMentorUser = await db.user.create({
+        data: { email: 'pending-mentor@example.com', passwordHash: 'hash', role: 'mentor' }
+      });
+      const pendingMentor = await db.mentorProfile.create({
+        data: {
+          userId: pendingMentorUser.id,
+          firstName: 'Morgan',
+          lastName: 'Mentor',
+          professionalTitle: 'Senior Engineer',
+          companyName: 'Acme Technologies',
+          industry: 'Software',
+          biography: 'Experienced industry mentor',
+          expertise: 'Software architecture',
+          phone: '09123456780',
+          approvalStatus: 'pending'
+        }
+      });
+      const pendingRecruiterCookie = await loginAs(app, db, pendingRecruiterUser);
+      const pendingMentorCookie = await loginAs(app, db, pendingMentorUser);
+
+      const recruiterQueue = await request(app)
+        .get('/api/admin/recruiters/pending')
+        .set('Cookie', adminCookie);
+      expect(recruiterQueue.status).toBe(200);
+      expect(recruiterQueue.body.recruiters.map((row) => row.id)).toContain(pendingRecruiter.id);
+
+      const mentorQueue = await request(app)
+        .get('/api/admin/mentors/pending')
+        .set('Cookie', adminCookie);
+      expect(mentorQueue.status).toBe(200);
+      expect(mentorQueue.body.mentors.map((row) => row.id)).toContain(pendingMentor.id);
+
+      const blockedTalent = await request(app)
+        .get('/api/students')
+        .set('Cookie', pendingRecruiterCookie);
+      expect(blockedTalent.status).toBe(403);
+      expect(blockedTalent.body.error).toBe('RECRUITER_NOT_APPROVED');
+
+      const blockedMentorship = await request(app)
+        .get('/api/mentorships/requests')
+        .set('Cookie', pendingMentorCookie);
+      expect(blockedMentorship.status).toBe(403);
+      expect(blockedMentorship.body.error).toBe('MENTOR_NOT_APPROVED');
+
+      const recruiterDecision = await request(app)
+        .patch(`/api/admin/recruiters/${pendingRecruiter.id}/approval`)
+        .set('Cookie', adminCookie)
+        .send({ approvalStatus: 'approved' });
+      expect(recruiterDecision.status).toBe(200);
+      expect(recruiterDecision.body.recruiter.approvalStatus).toBe('approved');
+      expect(company.verificationStatus).toBe('verified');
+
+      const approvedTalent = await request(app)
+        .get('/api/students')
+        .set('Cookie', pendingRecruiterCookie);
+      expect(approvedTalent.status).toBe(200);
+
+      const mentorDecision = await request(app)
+        .patch(`/api/admin/mentors/${pendingMentor.id}/approval`)
+        .set('Cookie', adminCookie)
+        .send({ approvalStatus: 'approved' });
+      expect(mentorDecision.status).toBe(200);
+      expect(mentorDecision.body.mentor.approvalStatus).toBe('approved');
+    });
+
+    it('does not expose approval queues to non-admin users', async () => {
+      const response = await request(app)
+        .get('/api/admin/recruiters/pending')
+        .set('Cookie', recruiterCookie);
+      expect(response.status).toBe(403);
+    });
+
     it('provides analytics, user management, and talent discovery', async () => {
       // 1. Admin Analytics
       const analyticsRes = await request(app)

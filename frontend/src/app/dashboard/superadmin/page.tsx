@@ -11,22 +11,14 @@ import {
   BarChart3,
   Settings,
   UserCheck,
-  UserX,
   PlusCircle,
-  Search,
-  CheckCircle2,
-  XCircle,
   AlertTriangle,
   Clock,
   TrendingUp,
   Award,
-  Key,
   Database,
-  RefreshCw,
   Sliders,
   ChevronRight,
-  Filter,
-  Eye,
   LogOut,
   Bell,
   Sparkles,
@@ -34,6 +26,7 @@ import {
 } from "lucide-react";
 import PaceLogo from "@/components/PaceLogo";
 import DashboardAuthGuard from "@/components/DashboardAuthGuard";
+import AccountApprovalsPanel from "@/components/admin/AccountApprovalsPanel";
 import { authApi } from "@/lib/api/client";
 
 interface CounselorItem {
@@ -48,23 +41,11 @@ interface CounselorItem {
   rating: number;
 }
 
-interface RecruiterItem {
-  id: string;
-  company: string;
-  contactPerson: string;
-  email: string;
-  industry: string;
-  status: "pending" | "approved" | "suspended";
-  joinDate: string;
-  tokenAccess: boolean;
-  activeJobs: number;
-}
-
 function SuperadminDashboardContent() {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
-  const [activeTab, setActiveTab] = useState<"overview" | "counselors" | "recruiters" | "analytics" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "counselors" | "approvals" | "analytics" | "settings">("overview");
 
   // Counselor State
   const [counselors, setCounselors] = useState<CounselorItem[]>([
@@ -79,23 +60,11 @@ function SuperadminDashboardContent() {
   const [generatedCounselorAccount, setGeneratedCounselorAccount] = useState<{ name: string; email: string; temporaryPassword: string } | null>(null);
   const [newCounselor, setNewCounselor] = useState({ name: "", email: "", department: "College of Computer Studies", quotaMax: 8 });
 
-  // Recruiter State
-  const [recruiters, setRecruiters] = useState<RecruiterItem[]>([
-    { id: "r1", company: "TechCorp Philippines", contactPerson: "Sarah Jenkins", email: "s.jenkins@techcorp.ph", industry: "Fintech & Cloud Engineering", status: "approved", joinDate: "2026-08-15", tokenAccess: true, activeJobs: 6 },
-    { id: "r2", company: "Ayala Digital Labs", contactPerson: "Marco Valdes", email: "m.valdes@ayaladigital.com", industry: "Enterprise Software & AI", status: "approved", joinDate: "2026-09-02", tokenAccess: true, activeJobs: 4 },
-    { id: "r3", company: "Mindanao Silicon Ventures", contactPerson: "Amina Hadji", email: "amina@msv.tech", industry: "Embedded Systems & IoT", status: "pending", joinDate: "2026-10-24", tokenAccess: false, activeJobs: 2 },
-    { id: "r4", company: "Global Semiconductor PH", contactPerson: "Engr. Leo Torres", email: "ltorres@globalsemi.com", industry: "Hardware & VLSI", status: "pending", joinDate: "2026-10-26", tokenAccess: false, activeJobs: 3 },
-    { id: "r5", company: "Nexus CyberOps", contactPerson: "Derrick Tan", email: "tan@nexuscyber.io", industry: "Defensive Cybersecurity", status: "suspended", joinDate: "2026-05-11", tokenAccess: false, activeJobs: 0 }
-  ]);
-
   // System Settings State
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [autoApproveDomains, setAutoApproveDomains] = useState(true);
   const [systemAlertMessage, setSystemAlertMessage] = useState("Official MSU-IIT Career Fair Season 2026-2027 is now live!");
   const [showAlertToast, setShowAlertToast] = useState(false);
-
-  // Filter Search
-  const [searchQuery, setSearchQuery] = useState("");
 
   const handleAddCounselor = (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,16 +92,6 @@ function SuperadminDashboardContent() {
 
   const toggleCounselorStatus = (id: string) => {
     setCounselors(prev => prev.map(c => c.id === id ? { ...c, status: c.status === "active" ? "inactive" : "active" } : c));
-  };
-
-  const handleRecruiterAction = (id: string, action: "approve" | "suspend" | "toggleToken") => {
-    setRecruiters(prev => prev.map(r => {
-      if (r.id !== id) return r;
-      if (action === "approve") return { ...r, status: "approved", tokenAccess: true };
-      if (action === "suspend") return { ...r, status: "suspended", tokenAccess: false };
-      if (action === "toggleToken") return { ...r, tokenAccess: !r.tokenAccess };
-      return r;
-    }));
   };
 
   async function handleSignOut() {
@@ -169,7 +128,7 @@ function SuperadminDashboardContent() {
         <div className="flex items-center gap-3">
           <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-stone-900/90 border border-stone-800 text-xs text-stone-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Workspace mode: <span className="font-mono text-amber-400">preview</span>
+            <span className="font-mono text-amber-400">Approvals live</span><span className="text-stone-500">·</span><span>other panels preview</span>
           </div>
 
           <button
@@ -235,18 +194,18 @@ function SuperadminDashboardContent() {
                 </button>
 
                 <button
-                  onClick={() => setActiveTab("recruiters")}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${activeTab === "recruiters"
+                  onClick={() => setActiveTab("approvals")}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${activeTab === "approvals"
                       ? "bg-gradient-to-r from-[#7A0016] to-[#5C0011] text-amber-300 border border-[#F5A623]/30 shadow-md shadow-[#7A0016]/20"
                       : "text-stone-400 hover:text-stone-200 hover:bg-stone-900/60"
                     }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Briefcase className="w-4 h-4" />
-                    Corporate Partners
+                    <UserCheck className="w-4 h-4" />
+                    Account Approvals
                   </div>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-900 border border-stone-800 text-emerald-400 font-mono">
-                    {recruiters.filter(r => r.status === "pending").length} new
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+                    LIVE
                   </span>
                 </button>
 
@@ -325,7 +284,7 @@ function SuperadminDashboardContent() {
           )}
           {/* Mobile Tab Nav */}
           <div className="flex md:hidden overflow-x-auto gap-2 pb-2 border-b border-stone-800">
-            {(["overview", "counselors", "recruiters", "analytics", "settings"] as const).map(tab => (
+            {(["overview", "counselors", "approvals", "analytics", "settings"] as const).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -376,8 +335,8 @@ function SuperadminDashboardContent() {
                     <button onClick={() => setActiveTab("counselors")} className="px-4 py-2 rounded-xl bg-[#F5A623] text-stone-950 font-bold text-xs hover:bg-[#FFD700] transition-colors shadow-lg shadow-amber-500/20">
                       Balance Counselor Load
                     </button>
-                    <button onClick={() => setActiveTab("recruiters")} className="px-4 py-2 rounded-xl bg-black/40 hover:bg-black/60 border border-stone-600 text-stone-200 text-xs font-semibold transition-colors">
-                      Review recruiter workspace
+                    <button onClick={() => setActiveTab("approvals")} className="px-4 py-2 rounded-xl bg-black/40 hover:bg-black/60 border border-stone-600 text-stone-200 text-xs font-semibold transition-colors">
+                      Review account approvals
                     </button>
                   </div>
                 </div>
@@ -623,98 +582,9 @@ function SuperadminDashboardContent() {
             </motion.div>
           )}
 
-          {/* TAB 3: RECRUITERS */}
-          {activeTab === "recruiters" && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                    <Briefcase className="w-5 h-5 text-emerald-400" /> Corporate Partner Vetting & Token Access
-                  </h2>
-                  <p className="text-xs text-stone-400">Validate industry credentials and issue access tokens to search IIT talent pools.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <Search className="w-4 h-4 absolute left-3 top-2.5 text-stone-400" />
-                    <input
-                      type="text"
-                      placeholder="Search partner or industry..."
-                      value={searchQuery}
-                      onChange={e => setSearchQuery(e.target.value)}
-                      className="pl-9 pr-3 py-1.5 rounded-xl bg-stone-900 border border-stone-800 text-xs text-stone-200 focus:outline-none focus:border-[#F5A623]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Recruiter List */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {recruiters
-                  .filter(r => r.company.toLowerCase().includes(searchQuery.toLowerCase()) || r.industry.toLowerCase().includes(searchQuery.toLowerCase()))
-                  .map((r) => (
-                    <div key={r.id} className="p-4 rounded-2xl bg-stone-900/60 border border-stone-800 flex flex-col justify-between space-y-4">
-                      <div className="space-y-2">
-                        <div className="flex items-start justify-between">
-                          <h3 className="font-bold text-white text-sm">{r.company}</h3>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${r.status === "approved" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" :
-                              r.status === "pending" ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" :
-                                "bg-rose-500/20 text-rose-400 border border-rose-500/30"
-                            }`}>
-                            {r.status}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-stone-400">{r.industry}</p>
-                        <div className="text-[11px] text-stone-300 space-y-0.5 pt-1 border-t border-stone-800/80">
-                          <div>Contact: <span className="text-white font-medium">{r.contactPerson}</span></div>
-                          <div className="font-mono text-stone-400">{r.email}</div>
-                          <div>Active Job Openings: <span className="font-mono font-bold text-amber-400">{r.activeJobs}</span></div>
-                        </div>
-                      </div>
-
-                      <div className="pt-2 border-t border-stone-800 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-stone-400 flex items-center gap-1.5">
-                            <Key className="w-3.5 h-3.5 text-[#F5A623]" /> Candidate Search Token
-                          </span>
-                          <button
-                            onClick={() => handleRecruiterAction(r.id, "toggleToken")}
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${r.tokenAccess ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-stone-950 text-stone-500"
-                              }`}
-                          >
-                            {r.tokenAccess ? "ACTIVE" : "REVOKED"}
-                          </button>
-                        </div>
-
-                        <div className="flex gap-2">
-                          {r.status === "pending" && (
-                            <button
-                              onClick={() => handleRecruiterAction(r.id, "approve")}
-                              className="flex-1 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Approve Partner
-                            </button>
-                          )}
-                          {r.status === "approved" && (
-                            <button
-                              onClick={() => handleRecruiterAction(r.id, "suspend")}
-                              className="flex-1 py-1.5 rounded-xl bg-stone-800 hover:bg-rose-900/60 text-stone-300 hover:text-rose-200 text-xs transition-colors flex items-center justify-center gap-1"
-                            >
-                              <XCircle className="w-3.5 h-3.5" /> Suspend
-                            </button>
-                          )}
-                          {r.status === "suspended" && (
-                            <button
-                              onClick={() => handleRecruiterAction(r.id, "approve")}
-                              className="flex-1 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition-colors"
-                            >
-                              Reinstate
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-              </div>
+          {activeTab === "approvals" && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <AccountApprovalsPanel />
             </motion.div>
           )}
 
@@ -926,7 +796,7 @@ function SuperadminDashboardContent() {
 
 export default function SuperadminDashboardPage() {
   return (
-    <DashboardAuthGuard allowedRoles={["admin", "superadmin"]} previewNotice="Administrator records, platform metrics, approvals, and settings in this workspace are demonstration data. No live administrative changes are being made.">
+    <DashboardAuthGuard allowedRoles={["admin", "superadmin"]} previewNotice="Account approvals are connected to the backend. Counselor management, institutional metrics, and governance settings remain preview-only.">
       <SuperadminDashboardContent />
     </DashboardAuthGuard>
   );

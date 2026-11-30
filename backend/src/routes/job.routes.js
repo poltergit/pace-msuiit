@@ -33,6 +33,7 @@ export function createJobRouter({ db, auth }) {
     auth.optionalAuth,
     auth.requireAuth,
     auth.requireRole('recruiter', 'admin', 'superadmin'),
+    auth.requireApprovedRecruiter,
     controller.createJob
   );
 
@@ -42,6 +43,7 @@ export function createJobRouter({ db, auth }) {
     auth.optionalAuth,
     auth.requireAuth,
     auth.requireRole('recruiter', 'admin', 'superadmin'),
+    auth.requireApprovedRecruiter,
     controller.updateJob
   );
 
@@ -51,6 +53,7 @@ export function createJobRouter({ db, auth }) {
     auth.optionalAuth,
     auth.requireAuth,
     auth.requireRole('recruiter', 'admin', 'superadmin'),
+    auth.requireApprovedRecruiter,
     controller.deleteJob
   );
 
@@ -86,6 +89,7 @@ export function createJobRouter({ db, auth }) {
     auth.optionalAuth,
     auth.requireAuth,
     auth.requireRole('recruiter', 'admin', 'superadmin'),
+    auth.requireApprovedRecruiter,
     controller.listJobApplications
   );
 
@@ -95,6 +99,7 @@ export function createJobRouter({ db, auth }) {
     auth.optionalAuth,
     auth.requireAuth,
     auth.requireRole('recruiter', 'admin', 'superadmin'),
+    auth.requireApprovedRecruiter,
     controller.updateApplicationStatus
   );
 

@@ -143,6 +143,17 @@ body {
   background-color: rgba(15, 23, 42, 0.6) !important;
 }
 
+/* Stone utility surfaces above are intentionally converted to white. Keep their text readable too. */
+.superadmin-page [class*="bg-stone-"][class*="text-white"],
+.superadmin-page [class*="bg-stone-"] [class*="text-white"] {
+  color: #0f172a !important;
+}
+
+.superadmin-page .myiit-header-gradient [class*="bg-stone-"][class*="text-white"],
+.superadmin-page .myiit-header-gradient [class*="bg-stone-"] [class*="text-white"] {
+  color: #ffffff !important;
+}
+
 /* My.IIT Institutional Header Gradient */
 .myiit-header-gradient {
   background: linear-gradient(135deg, var(--pace-maroon) 0%, var(--pace-maroon-dark) 58%, var(--pace-maroon-deep) 100%);

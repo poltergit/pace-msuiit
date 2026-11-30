@@ -53,5 +53,52 @@ export function createAuthMiddleware({ db, config }) {
     };
   }
 
-  return { csrfProtection, optionalAuth, requireAuth, requireRole };
+  async function requireApprovedRecruiter(req, res, next) {
+    if (req.user?.role !== "recruiter") return next();
+
+    try {
+      const profile = await db.recruiterProfile.findUnique({
+        where: { userId: req.user.id },
+        select: { approvalStatus: true }
+      });
+      if (profile?.approvalStatus !== "approved") {
+        return res.status(403).json({
+          error: "RECRUITER_NOT_APPROVED",
+          message: "Recruiter account approval is required before accessing this feature"
+        });
+      }
+      next();
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async function requireApprovedMentor(req, res, next) {
+    if (req.user?.role !== "mentor") return next();
+
+    try {
+      const profile = await db.mentorProfile.findUnique({
+        where: { userId: req.user.id },
+        select: { approvalStatus: true }
+      });
+      if (profile?.approvalStatus !== "approved") {
+        return res.status(403).json({
+          error: "MENTOR_NOT_APPROVED",
+          message: "Mentor account approval is required before accessing this feature"
+        });
+      }
+      next();
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  return {
+    csrfProtection,
+    optionalAuth,
+    requireAuth,
+    requireRole,
+    requireApprovedRecruiter,
+    requireApprovedMentor
+  };
 }

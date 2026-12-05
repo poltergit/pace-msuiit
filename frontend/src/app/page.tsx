@@ -269,7 +269,7 @@ export default function PaceLandingPage() {
           <div className="pace-header-actions">
             <Link href="/auth/login" className="pace-sign-in">Sign in</Link>
             <Link href="/auth/register" className="pace-header-cta">
-              Create an account <ArrowUpRight size={15} />
+              Sign up <ArrowUpRight size={15} />
             </Link>
           </div>
 
@@ -290,7 +290,7 @@ export default function PaceLandingPage() {
             <a href="#community" onClick={closeMenu}>Who it serves <ArrowRight size={16} /></a>
             <a href="#principles" onClick={closeMenu}>Our approach <ArrowRight size={16} /></a>
             <Link href="/auth/login" onClick={closeMenu}>Sign in <ArrowUpRight size={16} /></Link>
-            <Link href="/auth/register" onClick={closeMenu}>Create an account <ArrowUpRight size={16} /></Link>
+            <Link href="/auth/register" onClick={closeMenu}>Sign up <ArrowUpRight size={16} /></Link>
           </nav>
         )}
       </header>
@@ -310,12 +310,22 @@ export default function PaceLandingPage() {
               together around career guidance, preparation, and opportunity.
             </p>
             <div className="pace-hero-actions">
-              <Link href="/auth/register" className="pace-button pace-button-primary">
-                Start with PACE <ArrowRight size={17} />
-              </Link>
-              <a href="#services" className="pace-button pace-button-secondary">
-                Explore career services <span aria-hidden="true">↓</span>
-              </a>
+              {process.env.NODE_ENV === "development" && (
+                <Link href="/preview" className="pace-button pace-button-preview">
+                  Go to Preview <ArrowUpRight size={21} />
+                </Link>
+              )}
+              <div className="pace-hero-auth-actions">
+                <Link href="/auth/register" className="pace-button pace-button-primary">
+                  Sign up <ArrowRight size={16} />
+                </Link>
+                <Link href="/auth/login" className="pace-button pace-button-secondary">
+                  Sign in
+                </Link>
+                <a href="#services" className="pace-services-link">
+                  Explore career services <ArrowRight size={15} />
+                </a>
+              </div>
             </div>
             <p className="pace-hero-note">
               <ShieldCheck size={16} /> A university career service, designed around people.

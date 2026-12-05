@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUpRight,
   BriefcaseBusiness,
   CheckCircle2,
   GraduationCap,
@@ -160,6 +161,11 @@ export default function RegisterPage() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/[0.04] sm:p-8">
           <div className="mb-7"><h2 className="text-xl font-semibold tracking-tight">Create an account</h2><p className="mt-1 text-xs text-slate-500">Select the account type that applies to you.</p></div>
+          {process.env.NODE_ENV === "development" && (
+            <Link href="/preview" className="mb-7 flex min-h-14 w-full items-center justify-between rounded-xl bg-[#F5A623] px-5 text-sm font-bold text-[#5C0011] shadow-md shadow-amber-900/10 transition hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A0016]">
+              Go to Preview <ArrowUpRight size={20} />
+            </Link>
+          )}
 
           <div className="mb-8 grid gap-2 sm:grid-cols-2">
             {roles.map(({ id, label, description, icon: Icon }) => {

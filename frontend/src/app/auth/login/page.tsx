@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUpRight,
   BriefcaseBusiness,
   Handshake,
   Eye,
@@ -128,6 +129,12 @@ export default function LoginPage() {
               <p className="mt-2 text-sm leading-6 text-slate-500">Use your registered email address and password to continue.</p>
             </div>
 
+            {process.env.NODE_ENV === "development" && (
+              <Link href="/preview" className="mb-7 flex min-h-14 w-full items-center justify-between rounded-xl bg-[#F5A623] px-5 text-sm font-bold text-[#5C0011] shadow-md shadow-amber-900/10 transition hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A0016]">
+                Go to Preview <ArrowUpRight size={20} />
+              </Link>
+            )}
+
             <div className="mb-7">
               <p className="mb-3 text-xs font-semibold text-slate-700">Choose your portal</p>
               <div className="grid grid-cols-2 gap-2">
@@ -182,7 +189,6 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-7 text-center text-xs text-slate-500">New to PACE? <Link href="/auth/register" className="font-semibold text-[#7A0016] hover:underline">Create an account</Link></p>
-            {process.env.NODE_ENV === "development" && <p className="mt-4 text-center text-xs text-slate-500">Just exploring? <Link href="/preview" className="font-semibold text-[#7A0016] hover:underline">Open the PACE role preview</Link></p>}
             <div className="mt-10 border-t border-slate-200 pt-5 text-center text-[10px] leading-5 text-slate-400">
               <p>Protected university platform · MSU–IIT</p>
               <p>For account assistance, please contact the Career Development and Placement Office.</p>

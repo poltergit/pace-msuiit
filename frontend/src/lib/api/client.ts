@@ -20,6 +20,10 @@ import type {
   PendingMentorApproval,
   PendingRecruiterApproval,
   PendingCounselorApproval,
+  AdminAnalyticsResponse,
+  AdminActivityLog,
+  AdminUsersResponse,
+  BackendRole,
 } from "./types";
 
 /**
@@ -190,6 +194,32 @@ export const adminApi = {
     return request<{ counselor: { id: string; approvalStatus: AccountApprovalDecision } }>(`/admin/counselors/${encodeURIComponent(id)}/approval`, {
       method: "PATCH",
       body: JSON.stringify({ approvalStatus }),
+    });
+  },
+
+  analytics() {
+    return request<AdminAnalyticsResponse>("/admin/analytics");
+  },
+
+  logs(limit = 50) {
+    return request<{ logs: AdminActivityLog[] }>(`/admin/logs?limit=${encodeURIComponent(String(limit))}`);
+  },
+
+  users(params: { role?: BackendRole; isActive?: boolean; search?: string; page?: number; limit?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.role) query.set("role", params.role);
+    if (params.isActive !== undefined) query.set("isActive", String(params.isActive));
+    if (params.search) query.set("search", params.search);
+    if (params.page) query.set("page", String(params.page));
+    if (params.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    return request<AdminUsersResponse>(`/admin/users${qs ? `?${qs}` : ""}`);
+  },
+
+  updateUserStatus(id: string, isActive: boolean) {
+    return request<{ user: { id: string; email: string; isActive: boolean; role: { name: BackendRole } } }>(`/admin/users/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
     });
   },
 };

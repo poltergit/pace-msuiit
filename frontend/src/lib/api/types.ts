@@ -211,3 +211,59 @@ export type MentorProfileUpdate = Partial<Pick<
   "firstName" | "lastName" | "professionalTitle" | "companyName" | "industry" |
   "biography" | "expertise" | "phone" | "maxMentees" | "availabilityNotes"
 >>;
+
+export interface AdminAnalyticsResponse {
+  metrics: {
+    totalStudents: number;
+    totalCounselors: number;
+    totalRecruiters: number;
+    totalMentors: number;
+    totalJobs: number;
+    openJobs: number;
+    totalApplications: number;
+    candidatesHired: number;
+    appointments: {
+      scheduled: number;
+      completed: number;
+      pending: number;
+      total: number;
+    };
+  };
+}
+
+export interface AdminActivityLog {
+  id: string;
+  userId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    email: string;
+    role: { name: BackendRole };
+  } | null;
+}
+
+export interface AdminUserItem {
+  id: string;
+  email: string;
+  isActive: boolean;
+  createdAt: string;
+  role: { name: BackendRole };
+  studentProfile?: StudentProfile | null;
+  counselorProfile?: CounselorProfile | null;
+  recruiterProfile?: RecruiterProfile | null;
+  mentorProfile?: MentorProfile | null;
+}
+
+export interface AdminUsersResponse {
+  users: AdminUserItem[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
